@@ -3,6 +3,7 @@ Cog implementing management of year roles and database of user logins.
 """
 
 import asyncio
+import difflib
 import json
 from datetime import datetime, timezone
 from io import BytesIO
@@ -673,8 +674,21 @@ class FitWide(Base, commands.Cog):
             )
             if perms_list_before == perms_list_after:
                 return
-            embed = disnake.Embed(title="Teacher permissions update", color=disnake.Colour.yellow())
-            missing = "None"
-            embed.description = f"## Old permissions\n{perms_list_before or missing}\n## New permissions\n{perms_list_after or missing}"
-            embed.timestamp = datetime.now(tz=timezone.utc)
+            before_lines = (perms_list_before or "").splitlines()
+            after_lines = (perms_list_after or "").splitlines()
+            diff = "\n".join(
+                difflib.unified_diff(
+                    before_lines,
+                    after_lines,
+                    fromfile="Old permissions",
+                    tofile="New permissions",
+                    lineterm="",
+                )
+            )
+            embed = disnake.Embed(
+                title=f"Teacher permissions update - #{after.name}",
+                description=f"{after.mention}\n```diff\n{diff[:4000]}\n```",
+                color=disnake.Colour.yellow(),
+                timestamp=datetime.now(tz=timezone.utc),
+            )
             await self.log_channel.send(embed=embed, allowed_mentions=disnake.AllowedMentions.none())
