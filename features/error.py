@@ -302,7 +302,7 @@ class ErrorLogger:
         channel_id = getattr(arg, "channel_id", None)
         user_id = getattr(arg, "user_id", None)
         guild_id = getattr(arg, "guild_id", None)
-        message = message_id
+        message: str = str(message_id) if message_id is not None else ""
         if guild_id:
             guild = self.bot.get_guild(guild_id)
             event_guild: disnake.Guild | str = guild or str(guild_id)
@@ -322,20 +322,20 @@ class ErrorLogger:
             if channel_id:
                 channel = self.bot.get_channel(channel_id)
                 if channel and message_id:
-                    message = await channel.fetch_message(message_id)
-                    if message:
-                        if message.content:
-                            message = message.content[:1000]
-                        elif message.embeds:
-                            embeds.extend(message.embeds)
+                    fetched_msg = await channel.fetch_message(message_id)
+                    if fetched_msg:
+                        if fetched_msg.content:
+                            message = fetched_msg.content[:1000]
+                        elif fetched_msg.embeds:
+                            embeds.extend(fetched_msg.embeds)
                             message = "Embed v předchozí zprávě"
-                        elif message.attachments:
+                        elif fetched_msg.attachments:
                             message_out = ""
-                            for attachment in message.attachments:
+                            for attachment in fetched_msg.attachments:
                                 message_out += f"{attachment.url}\n"
                             message = message_out
                 else:
-                    message = message_id
+                    message = str(message_id) if message_id is not None else ""
         extra_fields = {"Reaction": getattr(arg, "emoji", "None")}
         url = (
             "DM"
