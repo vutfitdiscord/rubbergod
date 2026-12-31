@@ -66,6 +66,18 @@ class ReviewDB(database.base):  # type: ignore
         return session.query(cls).filter(cls.member_ID == str(author_id))
 
     @classmethod
+    def get_subjects_by_author(cls, author_id: int | str, user_input: str = "") -> list[str]:
+        stmt = (
+            select(cls.subject)
+            .distinct()
+            .where(cls.member_ID == str(author_id))
+            .where(cls.subject.ilike(f"%{user_input}%"))
+            .order_by(asc(cls.subject))
+            .limit(25)
+        )
+        return list(session.scalars(stmt).all())
+
+    @classmethod
     def add_review(cls, author: str, subject: str, tier: int, anonym: bool, text: str) -> None:
         review = cls(
             member_ID=str(author),
