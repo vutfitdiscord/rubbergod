@@ -66,7 +66,7 @@ services:
         networks:
             - nasa_api
         healthcheck:
-            test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/')"]
+            test: ["CMD", "python3", "-c", "import socket; socket.create_connection(('127.0.0.1', 5000), timeout=3).close()"]
             interval: 10s
             timeout: 5s
             retries: 5
