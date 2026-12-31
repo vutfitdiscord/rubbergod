@@ -34,6 +34,12 @@ async def autocomp_subjects(inter: disnake.ApplicationCommandInteraction, user_i
     return [item for item in subjects if user_input.lower() in item.lower()][:25]
 
 
+async def autocomp_user_reviewed_subjects(
+    inter: disnake.ApplicationCommandInteraction, user_input: str
+) -> list[str]:
+    return ReviewDB.get_subjects_by_author(inter.author.id, user_input)
+
+
 def load_autocomplete_cache() -> None:
     """Load subjects and programmes into memory for autocomplete (call again after DB changes)."""
     global subjects, subjects_programmes
@@ -116,7 +122,7 @@ class Review(Base, commands.Cog):
     async def remove(
         self,
         inter: disnake.ApplicationCommandInteraction,
-        subject: str | None = None,
+        subject: str | None = commands.Param(default=None, autocomplete=autocomp_user_reviewed_subjects),
         id: int = commands.Param(default=None, description=MessagesCZ.review_id_brief),
     ):
         """Remove review from DB. User is just allowed to remove his own review
