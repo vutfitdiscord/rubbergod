@@ -116,7 +116,7 @@ class ErrorLogger:
         command: str,
         args: str,
         author: disnake.User,
-        guild: disnake.Guild,
+        guild: disnake.Guild | str | None,
         jump_url: str | None,
         extra_fields: dict[str, str] = None,
     ):
@@ -140,7 +140,8 @@ class ErrorLogger:
             embed.add_field(name="Args", value=args)
         embed.add_field(name="Autor", value=author.mention)
         if guild and getattr(guild, "id", None) != config.guild_id:
-            embed.add_field(name="Guild", value=getattr(guild, "name", guild))
+            guild_value = f"{guild.name} ({guild.id})" if isinstance(guild, disnake.Guild) else str(guild)
+            embed.add_field(name="Guild", value=guild_value)
         if jump_url:
             embed.add_field(name="Link", value=jump_url, inline=False)
         self.set_image(embed, author, count)
@@ -244,7 +245,7 @@ class ErrorLogger:
         if event == "on_message":
             message_id = arg.id
             if hasattr(arg, "guild") and arg.guild:
-                event_guild = arg.guild.name
+                event_guild: disnake.Guild | str | None = arg.guild
                 url = f"https://discord.com/channels/{arg.guild.id}/{arg.channel.id}/{message_id}"
             else:
                 event_guild = url = "DM"
@@ -260,12 +261,15 @@ class ErrorLogger:
         elif event in ["on_raw_reaction_add", "on_raw_reaction_remove"]:
             embeds = await self.handle_reaction_error(arg)
         else:
+            event_guild = getattr(arg, "guild", None)
+            if event_guild is None and getattr(arg, "guild_id", None):
+                event_guild = self.bot.get_guild(arg.guild_id) or str(arg.guild_id)
             embeds = [
                 self.create_embed(
                     command=event,
                     args=args,
                     author=author,
-                    guild=arg.guild,
+                    guild=event_guild,
                     jump_url=None,
                 )
             ]
@@ -297,18 +301,19 @@ class ErrorLogger:
         message_id = getattr(arg, "message_id", None)
         channel_id = getattr(arg, "channel_id", None)
         user_id = getattr(arg, "user_id", None)
-        if hasattr(arg, "guild_id"):
-            guild = self.bot.get_guild(arg.guild_id)
-            event_guild = guild.name
-            if channel_id:
+        guild_id = getattr(arg, "guild_id", None)
+        message = message_id
+        if guild_id:
+            guild = self.bot.get_guild(guild_id)
+            event_guild: disnake.Guild | str = guild or str(guild_id)
+            if guild and channel_id:
                 channel = guild.get_channel(channel_id)
                 if message_id and channel:
-                    message = await channel.fetch_message(message_id)
-                    if message is not None:
-                        message = message.content[:1000]
-            else:
-                event_guild = "DM"
-                message = message_id
+                    fetched = await channel.fetch_message(message_id)
+                    if fetched is not None:
+                        message = fetched.content[:1000]
+        else:
+            event_guild = "DM"
         if user_id:
             user = self.bot.get_user(arg.user_id)
         if not user:
@@ -333,9 +338,9 @@ class ErrorLogger:
                     message = message_id
         extra_fields = {"Reaction": getattr(arg, "emoji", "None")}
         url = (
-            event_guild
+            "DM"
             if event_guild == "DM"
-            else f"https://discord.com/channels/{guild.id}/{channel_id}/{message_id}"
+            else f"https://discord.com/channels/{guild_id}/{channel_id}/{message_id}"
         )
         embeds.append(
             self.create_embed(
