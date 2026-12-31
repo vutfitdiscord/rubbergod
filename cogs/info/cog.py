@@ -7,10 +7,12 @@ from __future__ import annotations
 
 import asyncio
 from datetime import time
+from io import BytesIO
 
 import aiohttp
 import disnake
 from disnake.ext import commands, tasks
+from PIL import Image
 
 import utils
 from buttons.embed import PaginationView
@@ -134,3 +136,40 @@ class Info(Base, commands.Cog):
         Prints recommended prerequisites for selected courses
         """
         await inter.send(MessagesCZ.prerekvizity_text)
+
+    @cooldowns.short_cooldown
+    @commands.slash_command(name="avatar", description=MessagesCZ.avatar_brief)
+    async def avatar(
+        self,
+        inter: disnake.ApplicationCommandInteraction,
+        user: disnake.User | None = commands.Param(default=None, description=MessagesCZ.avatar_user_brief),
+        img_format: str = commands.Param(
+            name="format", default="png", choices=["png", "jpg"], description=MessagesCZ.avatar_format_brief
+        ),
+    ) -> None:
+        """Get user profile picture in PNG or JPG format."""
+        ephemeral = PermissionsCheck.is_botroom(inter)
+        await inter.response.defer(ephemeral=ephemeral)
+        target = user or inter.author
+        filename = f"{target.name}_avatar.{img_format}"
+
+        if target.display_avatar == target.default_avatar and img_format == "jpg":
+            avatar_bytes = await target.display_avatar.read()
+            image = Image.open(BytesIO(avatar_bytes)).convert("RGB")
+            output = BytesIO()
+            image.save(output, format="JPEG")
+            output.seek(0)
+            file = disnake.File(fp=output, filename=filename)
+        else:
+            avatar_asset = target.display_avatar.replace(
+                format="jpg" if img_format == "jpg" else "png", size=1024
+            )
+            file = await avatar_asset.to_file(filename=filename)
+
+        embed = disnake.Embed(
+            title=MessagesCZ.avatar_title(user=target.display_name),
+            color=disnake.Color.blue(),
+        )
+        embed.set_image(file=file)
+        utils.embed.add_author_footer(embed, inter.author)
+        await inter.edit_original_response(embed=embed)
