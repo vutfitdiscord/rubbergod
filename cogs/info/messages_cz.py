@@ -38,3 +38,8 @@ IMA1 -> IMA2
 
     nasa_image_brief = "Pošle obrázek dne z NASA"
     nasa_image_error = "Nepovedlo se stáhnout obrázek z NASA"
+
+    avatar_brief = "Získá profilový obrázek uživatele ve formátu PNG nebo JPG"
+    avatar_user_brief = "Uživatel, jehož profilový obrázek chceš získat"
+    avatar_format_brief = "Formát obrázku (png nebo jpg)"
+    avatar_title = "Profilový obrázek uživatele {user}"

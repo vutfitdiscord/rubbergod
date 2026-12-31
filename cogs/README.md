@@ -220,6 +220,7 @@ Cog containing commands that get basic information from other sources.\
     - /pocasi
     - /nasa_daily_image
     - /kreditovy_strop
+    - /avatar
 ---
 
 ### [IOS](ios/cog.py)
